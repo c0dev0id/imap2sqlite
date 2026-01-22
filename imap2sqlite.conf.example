@@ -1,0 +1,14 @@
+# imap2sqlite configuration file
+# Lines starting with # are comments
+
+# IMAP server settings
+host=imap.example.com
+port=993
+user=username@example.com
+password=your_password_here
+
+# Use TLS/SSL (yes/no/true/false/1/0)
+tls=yes
+
+# Database directory (~ will be expanded to home directory)
+db_path=~/.local/imap2sqlite

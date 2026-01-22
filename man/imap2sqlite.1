@@ -1,0 +1,211 @@
+.\" Manpage for imap2sqlite
+.TH IMAP2SQLITE 1 "January 2026" "imap2sqlite 1.0" "User Commands"
+.SH NAME
+imap2sqlite \- IMAP email backup and synchronization tool
+.SH SYNOPSIS
+.B imap2sqlite
+.I command
+.RI [ options ]
+.SH DESCRIPTION
+.B imap2sqlite
+is a tool for backing up, synchronizing, and searching IMAP email using a SQLite database.
+It downloads complete email messages including headers, body, and attachments, maintaining
+folder hierarchy. The database can be searched efficiently and emails can be exported in
+various formats.
+.SH COMMANDS
+.TP
+.B pull
+Download emails from IMAP server to the local database. Skips emails that already exist
+in the database (based on message-id and folder).
+.TP
+.B push
+Upload emails from the local database to an IMAP server. Creates folders as needed.
+.TP
+.B verify
+Compare the IMAP server content with the local database and report any mismatches.
+Read-only operation.
+.TP
+.B search
+Search the local database with various criteria and output options.
+.SH OPTIONS (PULL/PUSH/VERIFY)
+.TP
+.BI \-h " host:port"
+IMAP server hostname and port. Overrides configuration file setting.
+.TP
+.BI \-u " username"
+IMAP username. Overrides configuration file setting.
+.TP
+.BI \-p " password"
+IMAP password. Overrides configuration file setting.
+.TP
+.BI \-db " path"
+Database directory path. Default is
+.IR ~/.local/imap2sqlite/ .
+.TP
+.BI \-tls " yes|no"
+Enable or disable TLS/SSL encryption. Default is yes.
+.SH SEARCH OPTIONS
+.TP
+.B \-\-any
+Search in all fields (default if no specific field is specified).
+.TP
+.B \-\-to
+Search in the To: header field.
+.TP
+.B \-\-from
+Search in the From: header field.
+.TP
+.B \-\-cc
+Search in the Cc: header field.
+.TP
+.B \-\-bcc
+Search in the Bcc: header field.
+.TP
+.B \-\-subject
+Search in the Subject: header field.
+.TP
+.B \-\-header
+Search in all email headers.
+.TP
+.B \-\-body
+Search in the email body text.
+.TP
+.B \-\-folder
+Search in the folder path.
+.TP
+.BI \-\-before " YYYY-mm-dd"
+Find emails received before the specified date.
+.TP
+.BI \-\-after " YYYY-mm-dd"
+Find emails received after the specified date.
+.TP
+.BI \-\-date " YYYY-mm-dd"
+Find emails received on the specified date.
+.TP
+.BI \-\-id " number"
+Display the complete email with the specified ID in RFC 2822 format.
+.TP
+.B \-\-full
+Display all search results in full RFC 2822 and mbox compatible format instead of summary list.
+.TP
+.BI \-\-maildir " path"
+Export search results to a maildir at the specified path.
+.TP
+.BI \-\-sqlite " database"
+Export search results to a new SQLite database with the same schema as the main database.
+.SH CONFIGURATION FILE
+.B imap2sqlite
+reads configuration from
+.I imap2sqlite.conf
+in the current directory, or from
+.IR ~/.config/imap2sqlite/imap2sqlite.conf .
+.PP
+Configuration file format (key=value pairs):
+.PP
+.nf
+.RS
+host=imap.example.com
+port=993
+user=username@example.com
+password=secret
+tls=yes
+db_path=~/.local/imap2sqlite
+.RE
+.fi
+.PP
+Lines beginning with # are comments. Command-line options override configuration file settings.
+.SH DATABASE
+Emails are stored in a SQLite database file named
+.I imap2sql.db
+in the database directory (default:
+.IR ~/.local/imap2sqlite/ ).
+The database contains complete email messages in RFC 2822 format along with parsed headers
+and metadata for efficient searching.
+.SH SEARCH OUTPUT FORMATS
+.SS List Format (Default)
+.nf
+<id> Received:<date> From:<from> To:<to> Subject:<subject> (<location>)
+.fi
+.PP
+The
+.I location
+field indicates where the search term was found (only shown when searching multiple fields).
+.SS RFC 2822 Format (--id or --full)
+Complete email message in standard RFC 2822 format, suitable for importing into other
+email clients.
+.SS Maildir Export (--maildir)
+Creates a standard maildir structure with cur/, new/, and tmp/ subdirectories containing
+individual email files.
+.SS SQLite Export (--sqlite)
+Creates a new SQLite database with the same schema, containing only the search results.
+This allows creating filtered subsets of the main database.
+.SH SIGNAL HANDLING
+When interrupted with SIGINT (Ctrl+C) or SIGTERM during pull or push operations,
+.B imap2sqlite
+performs a graceful shutdown and displays statistics about the operation:
+.PP
+.nf
+.RS
+- Folders processed
+- Total emails found
+- Emails processed successfully
+- Emails skipped (already exist)
+- Errors encountered
+.RE
+.fi
+.SH EXAMPLES
+.TP
+Download all emails from an IMAP server:
+.nf
+imap2sqlite pull -h imap.gmail.com:993 -u user@gmail.com -p password
+.fi
+.TP
+Search for emails from a specific sender:
+.nf
+imap2sqlite search --from "john@example.com"
+.fi
+.TP
+Find emails in a date range:
+.nf
+imap2sqlite search --after 2025-01-01 --before 2025-12-31 "project"
+.fi
+.TP
+Export search results to maildir:
+.nf
+imap2sqlite search --subject "invoice" --maildir ~/invoices/
+.fi
+.TP
+Create a subset database of work emails:
+.nf
+imap2sqlite search --from "@company.com" --sqlite ~/work-emails.db
+.fi
+.TP
+Display a specific email:
+.nf
+imap2sqlite search --id 42
+.fi
+.SH FILES
+.TP
+.I imap2sqlite.conf
+Configuration file in current directory
+.TP
+.I ~/.config/imap2sqlite/imap2sqlite.conf
+User configuration file
+.TP
+.I ~/.local/imap2sqlite/imap2sql.db
+Default database location
+.SH EXIT STATUS
+.B imap2sqlite
+returns 0 on success, 1 on error.
+.SH STANDARDS
+.B imap2sqlite
+is written in C99 and follows POSIX standards. Email messages are stored in RFC 2822
+format. Maildir exports follow the standard maildir specification.
+.SH BUGS
+The current version has limited IMAP FETCH implementation. Full message parsing will be
+completed in future versions.
+.SH AUTHOR
+Generated for demonstration purposes.
+.SH SEE ALSO
+.BR sqlite3 (1),
+.BR openssl (1)
